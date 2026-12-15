@@ -20,6 +20,9 @@ pub(crate) trait Routine<M: Measurement, T: ?Sized> {
 
     /// PRIVATE
     fn test(&mut self, m: &M, parameter: &T) {
+        // An unmarked run first keeps one-time work out of the marked run.
+        #[cfg(feature = "callgrind")]
+        crate::callgrind::unmarked(|| self.bench(m, &[1u64], parameter));
         self.bench(m, &[1u64], parameter);
     }
 

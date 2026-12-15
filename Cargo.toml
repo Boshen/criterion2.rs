@@ -69,6 +69,8 @@ codspeed = ["dep:codspeed", "dep:colored"]
 ## Marks each measured section with callgrind's `START_INSTRUMENTATION` and `STOP_INSTRUMENTATION`
 ## client requests, so an instruction counter such as `valgrind --tool=callgrind --instr-atstart=no`
 ## counts only the benchmarked routine, not its setup. Natively, the requests do nothing.
+## In test mode, each benchmark runs once unmarked before its marked run, so one-time work inside
+## the routine, such as lazy initialization, stays out of the count.
 ## Has no effect together with `codspeed`.
 callgrind = []
 

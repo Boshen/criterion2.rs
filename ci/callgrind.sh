@@ -13,11 +13,11 @@ collected() {
         sed -n 's/^==[0-9]*== Collected : \([0-9][0-9]*\)$/\1/p'
 }
 
-for name in iter iter_batched iter_with_setup_wrapper; do
+for name in iter iter_batched iter_with_setup_wrapper lazy; do
     whole=$(collected "$bench" --test --exact "callgrind/$name")
     measured=$(collected --instr-atstart=no "$bench" --test --exact "callgrind/$name")
     echo "callgrind/$name: $measured instructions measured, $whole in the whole process"
-    # The routine spins 10,000 times and the setup 10,000,000 times.
+    # The routine spins 10,000 times and the setup, or the lazy initialization, 10,000,000 times.
     if ! ((measured > 10000 && measured < 1000000 && whole > 10000000)); then
         echo "callgrind/$name wasn't limited to its routine" >&2
         exit 1
