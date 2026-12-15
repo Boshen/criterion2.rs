@@ -1,6 +1,6 @@
 [package]
 name = "criterion2"
-version = "3.1.0"
+version = "3.2.0"
 authors = [
   "Boshen <boshenc@gmail.com>",
   "Brook Heisler <brookheisler@gmail.com>",

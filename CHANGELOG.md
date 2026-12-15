@@ -64,6 +64,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [3.2.0](https://github.com/Boshen/criterion2.rs/compare/v3.1.0...v3.2.0) - 2026-12-15
+
+### Added
+
+- run each benchmark once unmarked before its marked run in test mode ([#218](https://github.com/Boshen/criterion2.rs/pull/218))
+
 ## [3.1.0](https://github.com/Boshen/criterion2.rs/compare/v3.0.5...v3.1.0) - 2026-12-15
 
 ### Added
