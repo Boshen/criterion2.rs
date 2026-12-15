@@ -5,19 +5,43 @@
 //! Natively, a request is a handful of instructions that change nothing. An instruction counter
 //! that understands the requests, such as `valgrind --tool=callgrind --instr-atstart=no`, then
 //! counts only the benchmarked routine, without the setup around it.
+//!
+//! In test mode, each benchmark first runs once without marks. One-time work inside the routine,
+//! such as lazy initialization or CPU feature detection, then happens before the marked run, so
+//! the marked run counts the routine as every later iteration runs it.
+
+#[cfg(feature = "callgrind")]
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Whether timing loops mark their measured sections. Off while [`unmarked`] runs.
+#[cfg(feature = "callgrind")]
+static MARKING: AtomicBool = AtomicBool::new(true);
 
 /// Starts counting, right after the measurement starts.
 #[inline(always)]
 pub(crate) fn start_instrumentation() {
     #[cfg(feature = "callgrind")]
-    client_request(START_INSTRUMENTATION);
+    if MARKING.load(Ordering::Relaxed) {
+        client_request(START_INSTRUMENTATION);
+    }
 }
 
 /// Stops counting, right before the measurement ends.
 #[inline(always)]
 pub(crate) fn stop_instrumentation() {
     #[cfg(feature = "callgrind")]
-    client_request(STOP_INSTRUMENTATION);
+    if MARKING.load(Ordering::Relaxed) {
+        client_request(STOP_INSTRUMENTATION);
+    }
+}
+
+/// Runs `f` without marking its measured sections.
+#[cfg(feature = "callgrind")]
+pub(crate) fn unmarked<R>(f: impl FnOnce() -> R) -> R {
+    MARKING.store(false, Ordering::Relaxed);
+    let result = f();
+    MARKING.store(true, Ordering::Relaxed);
+    result
 }
 
 /// `CALLGRIND_START_INSTRUMENTATION` in Valgrind's `callgrind.h`.

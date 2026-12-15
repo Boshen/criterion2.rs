@@ -1,6 +1,8 @@
 //! Checks the `callgrind` feature. Under `valgrind --tool=callgrind --instr-atstart=no`, each
 //! benchmark should count its routine but not its much larger setup. See `ci/callgrind.sh`.
 
+use std::sync::OnceLock;
+
 use criterion::{BatchSize, Criterion, black_box, criterion_group, criterion_main};
 
 /// Spins in the setup, outside the measured section.
@@ -34,6 +36,14 @@ fn bench(c: &mut Criterion) {
         b.iter_with_setup_wrapper(|runner| {
             black_box(spin(black_box(SETUP)));
             runner.run(|| spin(black_box(ROUTINE)));
+        });
+    });
+    group.bench_function("lazy", |b| {
+        // The first call initializes, as a lazily detected CPU feature would. The unmarked run in
+        // test mode makes that call, so the marked run counts only the routine.
+        static LAZY: OnceLock<u64> = OnceLock::new();
+        b.iter(|| {
+            spin(black_box(ROUTINE)).wrapping_add(*LAZY.get_or_init(|| spin(black_box(SETUP))))
         });
     });
     group.finish();
