@@ -91,6 +91,23 @@ jobs:
 
       - run: ci/nextest-compat.sh
 
+  callgrind:
+    name: Check callgrind markers on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+    steps:
+      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
+      - uses: oxc-project/setup-rust@3d6fb132fbe7cdcb66bf8ec193911c2945369d12 # v1.0.17
+        with:
+          restore-cache: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq valgrind
+      - run: ci/callgrind.sh
+
   unused-deps:
     name: Check Unused Dependencies
     runs-on: ubuntu-latest
