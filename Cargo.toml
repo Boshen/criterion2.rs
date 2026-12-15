@@ -22,6 +22,11 @@ exclude     = ["book/*"]
 name    = "bench_main"
 harness = false
 
+[[bench]]
+name              = "callgrind"
+harness           = false
+required-features = ["callgrind"]
+
 [lib]
 name  = "criterion"
 bench = false
@@ -60,6 +65,12 @@ stable = ["async_futures", "async_smol", "async_std", "async_tokio"]
 
 ## Enables [codspeed](https://codspeed.io)
 codspeed = ["dep:codspeed", "dep:colored"]
+
+## Marks each measured section with callgrind's `START_INSTRUMENTATION` and `STOP_INSTRUMENTATION`
+## client requests, so an instruction counter such as `valgrind --tool=callgrind --instr-atstart=no`
+## counts only the benchmarked routine, not its setup. Natively, the requests do nothing.
+## Has no effect together with `codspeed`.
+callgrind = []
 
 ## Enables async/await support
 async = []

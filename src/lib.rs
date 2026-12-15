@@ -44,6 +44,7 @@ mod benchmark_group;
 pub mod codspeed;
 pub mod async_executor;
 mod bencher;
+mod callgrind;
 mod cli;
 mod connection;
 mod criterion;

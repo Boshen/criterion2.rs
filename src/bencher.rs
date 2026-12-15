@@ -8,13 +8,28 @@ use std::{
 #[cfg(feature = "async")]
 use crate::async_executor::AsyncExecutor;
 use crate::{
-    BatchSize, black_box,
+    BatchSize, black_box, callgrind,
     measurement::{Measurement, WallTime},
 };
 
 // ================================== MAINTENANCE NOTE =============================================
 // Any changes made to either Bencher or AsyncBencher will have to be replicated to the other!
 // ================================== MAINTENANCE NOTE =============================================
+
+/// Starts the measurement, then marks the start of the measured section for instruction counters.
+#[inline(always)]
+fn start_measurement<M: Measurement>(measurement: &M) -> M::Intermediate {
+    let start = measurement.start();
+    callgrind::start_instrumentation();
+    start
+}
+
+/// Marks the end of the measured section for instruction counters, then ends the measurement.
+#[inline(always)]
+fn end_measurement<M: Measurement>(measurement: &M, start: M::Intermediate) -> M::Value {
+    callgrind::stop_instrumentation();
+    measurement.end(start)
+}
 
 /// Timer struct used to iterate a benchmarked function and measure the runtime.
 ///
@@ -81,11 +96,11 @@ impl<'a, M: Measurement> Bencher<'a, M> {
     {
         self.iterated = true;
         let time_start = Instant::now();
-        let start = self.measurement.start();
+        let start = start_measurement(self.measurement);
         for _ in 0..self.iters {
             black_box(routine());
         }
-        self.value = self.measurement.end(start);
+        self.value = end_measurement(self.measurement, start);
         self.elapsed_time = time_start.elapsed();
     }
 
@@ -131,7 +146,9 @@ impl<'a, M: Measurement> Bencher<'a, M> {
     {
         self.iterated = true;
         let time_start = Instant::now();
+        callgrind::start_instrumentation();
         self.value = routine(self.iters);
+        callgrind::stop_instrumentation();
         self.elapsed_time = time_start.elapsed();
     }
 
@@ -241,9 +258,9 @@ impl<'a, M: Measurement> Bencher<'a, M> {
             for _ in 0..self.iters {
                 let input = black_box(setup());
 
-                let start = self.measurement.start();
+                let start = start_measurement(self.measurement);
                 let output = routine(input);
-                let end = self.measurement.end(start);
+                let end = end_measurement(self.measurement, start);
                 self.value = self.measurement.add(&self.value, &end);
 
                 drop(black_box(output));
@@ -257,9 +274,9 @@ impl<'a, M: Measurement> Bencher<'a, M> {
                 let inputs = black_box((0..batch_size).map(|_| setup()).collect::<Vec<_>>());
                 let mut outputs = Vec::with_capacity(batch_size as usize);
 
-                let start = self.measurement.start();
+                let start = start_measurement(self.measurement);
                 outputs.extend(inputs.into_iter().map(&mut routine));
-                let end = self.measurement.end(start);
+                let end = end_measurement(self.measurement, start);
                 self.value = self.measurement.add(&self.value, &end);
 
                 black_box(outputs);
@@ -329,9 +346,9 @@ impl<'a, M: Measurement> Bencher<'a, M> {
             for _ in 0..self.iters {
                 let mut input = black_box(setup());
 
-                let start = self.measurement.start();
+                let start = start_measurement(self.measurement);
                 let output = routine(&mut input);
-                let end = self.measurement.end(start);
+                let end = end_measurement(self.measurement, start);
                 self.value = self.measurement.add(&self.value, &end);
 
                 drop(black_box(output));
@@ -346,9 +363,9 @@ impl<'a, M: Measurement> Bencher<'a, M> {
                 let mut inputs = black_box((0..batch_size).map(|_| setup()).collect::<Vec<_>>());
                 let mut outputs = Vec::with_capacity(batch_size as usize);
 
-                let start = self.measurement.start();
+                let start = start_measurement(self.measurement);
                 outputs.extend(inputs.iter_mut().map(&mut routine));
-                let end = self.measurement.end(start);
+                let end = end_measurement(self.measurement, start);
                 self.value = self.measurement.add(&self.value, &end);
 
                 black_box(outputs);
@@ -469,9 +486,9 @@ impl<'a, 'b, M: Measurement> WrapperRunner<'a, 'b, M> {
 
         let bencher = &mut self.bencher;
 
-        let start: <M as Measurement>::Intermediate = bencher.measurement.start();
+        let start: <M as Measurement>::Intermediate = start_measurement(bencher.measurement);
         let output = routine();
-        let end = bencher.measurement.end(start);
+        let end = end_measurement(bencher.measurement, start);
         bencher.value = bencher.measurement.add(&bencher.value, &end);
 
         black_box(output)
@@ -531,11 +548,11 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
         runner.block_on(async {
             b.iterated = true;
             let time_start = Instant::now();
-            let start = b.measurement.start();
+            let start = start_measurement(b.measurement);
             for _ in 0..b.iters {
                 black_box(routine().await);
             }
-            b.value = b.measurement.end(start);
+            b.value = end_measurement(b.measurement, start);
             b.elapsed_time = time_start.elapsed();
         });
     }
@@ -588,7 +605,9 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
         runner.block_on(async {
             b.iterated = true;
             let time_start = Instant::now();
+            callgrind::start_instrumentation();
             b.value = routine(b.iters).await;
+            callgrind::stop_instrumentation();
             b.elapsed_time = time_start.elapsed();
         })
     }
@@ -679,9 +698,9 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                 for _ in 0..b.iters {
                     let input = black_box(setup().await);
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     let output = routine(input).await;
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     drop(black_box(output));
@@ -698,12 +717,12 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                     }
                     let mut outputs = Vec::with_capacity(batch_size as usize);
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     // Can't use .extend here like the sync version does
                     for input in inputs {
                         outputs.push(routine(input).await);
                     }
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     black_box(outputs);
@@ -777,9 +796,9 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                 for _ in 0..b.iters {
                     let input = black_box(setup());
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     let output = routine(input).await;
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     drop(black_box(output));
@@ -793,12 +812,12 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                     let inputs = black_box((0..batch_size).map(|_| setup()).collect::<Vec<_>>());
                     let mut outputs = Vec::with_capacity(batch_size as usize);
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     // Can't use .extend here like the sync version does
                     for input in inputs {
                         outputs.push(routine(input).await);
                     }
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     black_box(outputs);
@@ -873,9 +892,9 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                 for _ in 0..b.iters {
                     let mut input = black_box(setup());
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     let output = routine(&mut input).await;
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     drop(black_box(output));
@@ -890,12 +909,12 @@ impl<'a, 'b, A: AsyncExecutor, M: Measurement> AsyncBencher<'a, 'b, A, M> {
                     let inputs = black_box((0..batch_size).map(|_| setup()).collect::<Vec<_>>());
                     let mut outputs = Vec::with_capacity(batch_size as usize);
 
-                    let start = b.measurement.start();
+                    let start = start_measurement(b.measurement);
                     // Can't use .extend here like the sync version does
                     for mut input in inputs {
                         outputs.push(routine(&mut input).await);
                     }
-                    let end = b.measurement.end(start);
+                    let end = end_measurement(b.measurement, start);
                     b.value = b.measurement.add(&b.value, &end);
 
                     black_box(outputs);
