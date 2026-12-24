@@ -64,6 +64,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+## [3.2.1](https://github.com/Boshen/criterion2.rs/compare/v3.2.0...v3.2.1) - 2026-12-24
+
+### Other
+
+- *(deps)* update dependency rust to v1.101.0 ([#221](https://github.com/Boshen/criterion2.rs/pull/221))
+
 ## [3.2.0](https://github.com/Boshen/criterion2.rs/compare/v3.1.0...v3.2.0) - 2026-12-15
 
 ### Added
