@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "criterion2"
-version = "3.2.0"
+version = "3.2.1"
 dependencies = [
  "approx 0.7.0",
  "async-std",
