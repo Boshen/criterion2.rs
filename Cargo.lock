@@ -19,12 +19,9 @@ dependencies = [
 
 [[package]]
 name = "approx"
-version = "0.7.0"
+version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b26ef1abb587d09002f7f3167b3fffc877cbcbb4639fb6c1a701579b4510757a"
-dependencies = [
- "paste",
-]
+checksum = "28ac12ddbd5e72509982e9f80db596a54bbf212bf464cfffd33a91c19f210c49"
 
 [[package]]
 name = "async-channel"
@@ -354,7 +351,7 @@ dependencies = [
 name = "criterion2"
 version = "3.2.0"
 dependencies = [
- "approx 0.7.0",
+ "approx 0.7.2",
  "async-std",
  "bpaf",
  "cast",
@@ -704,12 +701,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
 
 [[package]]
-name = "paste"
-version = "1.0.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a"
-
-[[package]]
 name = "pin-project-lite"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -964,9 +955,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.55.0"
+version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+checksum = "a24fcb985fb3225094813ef0a31bf46ac93c9cae3c875f0930cf111b55c347ec"
 dependencies = [
  "pin-project-lite",
 ]
